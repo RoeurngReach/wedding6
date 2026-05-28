@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងចំណងដៃមង្គលការ</title>
+    
+    <!-- Google Fonts: Siemreap -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Siemreap&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Siemreap', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#d81b60', // Wedding Pink/Red theme
+                        secondary: '#f48fb1'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+    <style>
+        body { font-family: 'Siemreap', sans-serif; background-color: #fdf2f8; }
+        .hidden-view { display: none !important; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #d81b60; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== MAIN MENU (LOGIN / ROUTING) ==================== -->
+    <div id="view-main" class="flex-1 flex items-center justify-center p-4">
+        <div class="glass-card p-8 rounded-2xl shadow-xl w-full max-w-md text-center border-t-4 border-primary">
+            <i class="fa-solid fa-rings-wedding text-5xl text-primary mb-4"></i>
+            <h1 class="text-2xl font-bold text-primary mb-6">ប្រព័ន្ធគ្រប់គ្រងចំណងដៃ</h1>
+            
+            <div class="space-y-4">
+                <button onclick="showAdminLogin()" class="w-full bg-primary hover:bg-pink-700 text-white py-3 rounded-lg shadow transition duration-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-shield"></i> ចូលគណនី Admin (អ្នកកត់)
+                </button>
+                <button onclick="showHostLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg shadow transition duration-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-tie"></i> ចូលគណនី Host (ម្ចាស់ការ)
+                </button>
+                
+                <div class="relative py-4">
+                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-300"></div></div>
+                    <div class="relative flex justify-center"><span class="bg-white px-2 text-sm text-gray-500">ឬសម្រាប់ភ្ញៀវ</span></div>
+                </div>
+
+                <div class="text-left">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ជ្រើសរើសកម្មវិធីដើម្បីចុះឈ្មោះ (Simulate QR Scan)</label>
+                    <select id="guest-wedding-select" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                        <option value="">-- ជ្រើសរើសកម្មវិធី --</option>
+                    </select>
+                    <button onclick="goToGuestForm()" class="mt-2 w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg shadow transition duration-200">
+                        <i class="fa-solid fa-qrcode"></i> ចូលបំពេញព័ត៌មានភ្ញៀវ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN VIEW ==================== -->
+    <div id="view-admin" class="hidden-view flex-1 flex flex-col">
+        <nav class="bg-primary text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-50">
+            <h1 class="text-lg font-bold"><i class="fa-solid fa-user-shield"></i> Admin Panel</h1>
+            <button onclick="logout()" class="bg-white text-primary px-3 py-1 rounded text-sm font-bold hover:bg-gray-100">ចាកចេញ</button>
+        </nav>
+
+        <div class="p-4 max-w-6xl mx-auto w-full space-y-6">
+            <!-- Create Wedding Section -->
+            <div class="glass-card p-5 rounded-xl shadow border border-gray-200">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-solid fa-plus-circle text-primary"></i> បង្កើតកម្មវិធីមង្គលការថ្មី</h2>
+                <form id="form-create-wedding" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">ឈ្មោះកម្មវិធី (ឧ. សិរីសួស្តី វុទ្ធី & ធីតា)</label>
+                        <input type="text" id="wed-name" required class="mt-1 w-full border border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">កាលបរិច្ឆេទ</label>
+                        <input type="date" id="wed-date" required class="mt-1 w-full border border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Link រូបភាព KHQR (ពី imgbb)</label>
+                        <input type="url" id="wed-qr" placeholder="https://i.ibb.co/..." class="mt-1 w-full border border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Username ម្ចាស់ការ</label>
+                            <input type="text" id="wed-host-user" required class="mt-1 w-full border border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Password ម្ចាស់ការ</label>
+                            <input type="text" id="wed-host-pass" required class="mt-1 w-full border border-gray-300 rounded-lg p-2 focus:ring-primary focus:border-primary">
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 flex justify-end">
+                        <button type="submit" class="bg-primary text-white px-6 py-2 rounded-lg shadow hover:bg-pink-700"><i class="fa-solid fa-save"></i> រក្សាទុកកម្មវិធី</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Manage Guests Section -->
+            <div class="glass-card p-5 rounded-xl shadow border border-gray-200">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4 border-b pb-2">
+                    <h2 class="text-xl font-bold text-gray-800"><i class="fa-solid fa-users text-primary"></i> គ្រប់គ្រងភ្ញៀវ</h2>
+                    <select id="admin-wedding-filter" onchange="renderAdminGuests()" class="border border-gray-300 rounded-lg p-2 w-full md:w-64 focus:ring-primary focus:border-primary">
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+
+                <!-- Add Guest Form (Admin Manual Entry) -->
+                <div id="admin-add-guest-section" class="mb-6 bg-gray-50 p-4 rounded-lg border border-gray-200 hidden">
+                    <h3 class="font-bold text-gray-700 mb-3">បញ្ចូលទិន្នន័យភ្ញៀវផ្ទាល់ (Auto-Approved)</h3>
+                    <form id="form-admin-add-guest" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                        <input type="text" id="ag-name" placeholder="ឈ្មោះភ្ញៀវ" required class="border rounded p-2">
+                        <input type="number" id="ag-pax" placeholder="ចំនួនអ្នកមក" required min="1" class="border rounded p-2">
+                        <input type="number" id="ag-amount" placeholder="ចំនួនលុយ ($)" required step="0.01" class="border rounded p-2">
+                        <select id="ag-rel" class="border rounded p-2">
+                            <option value="សាច់ញាតិ">សាច់ញាតិ</option>
+                            <option value="មិត្តភក្តិ">មិត្តភក្តិ</option>
+                            <option value="អ្នករួមការងារ">អ្នករួមការងារ</option>
+                            <option value="ផ្សេងៗ">ផ្សេងៗ</option>
+                        </select>
+                        <button type="submit" class="bg-green-600 text-white rounded p-2 hover:bg-green-700"><i class="fa-solid fa-plus"></i> បញ្ចូល</button>
+                    </form>
+                </div>
+
+                <!-- Search & Table -->
+                <div class="mb-3">
+                    <input type="text" id="admin-search-guest" onkeyup="renderAdminGuests()" placeholder="ស្វែងរកឈ្មោះភ្ញៀវ..." class="w-full border border-gray-300 rounded-lg p-2">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-700">
+                                <th class="p-3 border-b">ឈ្មោះ</th>
+                                <th class="p-3 border-b">ចំនួនអ្នក</th>
+                                <th class="p-3 border-b">ទឹកប្រាក់</th>
+                                <th class="p-3 border-b">ទំនាក់ទំនង</th>
+                                <th class="p-3 border-b">ស្ថានភាព</th>
+                                <th class="p-3 border-b text-center">សកម្មភាព</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-guest-tbody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GUEST VIEW ==================== -->
+    <div id="view-guest" class="hidden-view flex-1 flex items-center justify-center p-4">
+        <div class="glass-card p-6 md:p-8 rounded-2xl shadow-xl w-full max-w-lg border-t-4 border-primary">
+            <div class="text-center mb-6">
+                <h2 id="g-wedding-name" class="text-2xl font-bold text-primary mb-1">ឈ្មោះកម្មវិធី</h2>
+                <p id="g-wedding-date" class="text-gray-500 text-sm">កាលបរិច្ឆេទ</p>
+            </div>
+
+            <div id="guest-form-container">
+                <form id="form-guest" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">ឈ្មោះរបស់អ្នក</label>
+                        <input type="text" id="g-name" required class="mt-1 w-full border border-gray-300 rounded-lg p-3 focus:ring-primary focus:border-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">លេខទូរស័ព្ទ</label>
+                        <input type="tel" id="g-phone" required class="mt-1 w-full border border-gray-300 rounded-lg p-3 focus:ring-primary focus:border-primary">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">ចំនួនអ្នកចូលរួម</label>
+                            <input type="number" id="g-pax" required min="1" value="1" class="mt-1 w-full border border-gray-300 rounded-lg p-3 focus:ring-primary focus:border-primary">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">ប្រភេទទំនាក់ទំនង</label>
+                            <select id="g-rel" class="mt-1 w-full border border-gray-300 rounded-lg p-3 focus:ring-primary focus:border-primary">
+                                <option value="សាច់ញាតិ">សាច់ញាតិ</option>
+                                <option value="មិត្តភក្តិ">មិត្តភក្តិ</option>
+                                <option value="អ្នករួមការងារ">អ្នករួមការងារ</option>
+                                <option value="ផ្សេងៗ">ផ្សេងៗ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">ចំនួនទឹកប្រាក់ចំណងដៃ ($)</label>
+                        <input type="number" id="g-amount" required step="0.01" placeholder="ឧ. 50" class="mt-1 w-full border border-gray-300 rounded-lg p-3 focus:ring-primary focus:border-primary text-lg font-bold text-green-600">
+                    </div>
+
+                    <!-- KHQR Display -->
+                    <div id="g-khqr-container" class="hidden mt-4 text-center border border-dashed border-gray-400 p-4 rounded-lg bg-gray-50">
+                        <p class="text-sm text-gray-600 mb-2">សូមស្កេន KHQR ខាងក្រោមដើម្បីវេរប្រាក់</p>
+                        <img id="g-khqr-img" src="" alt="KHQR" class="mx-auto max-h-64 rounded shadow-sm">
+                    </div>
+
+                    <button type="submit" class="w-full bg-primary hover:bg-pink-700 text-white py-3 rounded-lg shadow-lg font-bold text-lg transition duration-200 mt-6">
+                        <i class="fa-solid fa-paper-plane"></i> បញ្ជូនព័ត៌មាន
+                    </button>
+                    <button type="button" onclick="logout()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg mt-2 transition duration-200">
+                        ត្រឡប់ក្រោយ
+                    </button>
+                </form>
+            </div>
+
+            <!-- Success Message -->
+            <div id="guest-success-container" class="hidden text-center py-8">
+                <i class="fa-solid fa-circle-check text-6xl text-green-500 mb-4"></i>
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">ទទួលបានជោគជ័យ!</h3>
+                <p class="text-gray-600 mb-6">ព័ត៌មានរបស់អ្នកត្រូវបានបញ្ជូន។ សូមរង់ចាំការអនុម័តពីអ្នកទទួលភ្ញៀវ។</p>
+                <button onclick="logout()" class="bg-primary text-white px-6 py-2 rounded-lg shadow hover:bg-pink-700">ត្រឡប់ទៅទំព័រដើម</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HOST VIEW ==================== -->
+    <div id="view-host" class="hidden-view flex-1 flex flex-col">
+        <nav class="bg-blue-700 text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-50">
+            <h1 class="text-lg font-bold"><i class="fa-solid fa-chart-pie"></i> Dashboard ម្ចាស់ការ</h1>
+            <button onclick="logout()" class="bg-white text-blue-700 px-3 py-1 rounded text-sm font-bold hover:bg-gray-100">ចាកចេញ</button>
+        </nav>
+
+        <div class="p-4 max-w-6xl mx-auto w-full space-y-6">
+            <div class="text-center mb-2">
+                <h2 id="h-wedding-name" class="text-2xl font-bold text-gray-800">ឈ្មោះកម្មវិធី</h2>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-500 flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm font-bold">ភ្ញៀវសរុប (អនុម័តរួច)</p>
+                        <p id="h-stat-pax" class="text-3xl font-bold text-gray-800 mt-1">0</p>
+                    </div>
+                    <i class="fa-solid fa-users text-4xl text-blue-200"></i>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-green-500 flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm font-bold">ទឹកប្រាក់សរុប</p>
+                        <p id="h-stat-amount" class="text-3xl font-bold text-green-600 mt-1">$0.00</p>
+                    </div>
+                    <i class="fa-solid fa-sack-dollar text-4xl text-green-200"></i>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-orange-500 flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm font-bold">កំពុងរង់ចាំអនុម័ត</p>
+                        <p id="h-stat-pending" class="text-3xl font-bold text-orange-500 mt-1">0</p>
+                    </div>
+                    <i class="fa-solid fa-clock-rotate-left text-4xl text-orange-200"></i>
+                </div>
+            </div>
+
+            <!-- Export & Table -->
+            <div class="glass-card p-5 rounded-xl shadow border border-gray-200">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4 border-b pb-2">
+                    <h2 class="text-xl font-bold text-gray-800"><i class="fa-solid fa-list text-blue-600"></i> បញ្ជីភ្ញៀវលម្អិត</h2>
+                    <button onclick="exportToExcel()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded shadow flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel"></i> ទាញយក Excel
+                    </button>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-700">
+                                <th class="p-3 border-b">ល.រ</th>
+                                <th class="p-3 border-b">ឈ្មោះ</th>
+                                <th class="p-3 border-b">លេខទូរស័ព្ទ</th>
+                                <th class="p-3 border-b">ចំនួនអ្នក</th>
+                                <th class="p-3 border-b">ទឹកប្រាក់</th>
+                                <th class="p-3 border-b">ទំនាក់ទំនង</th>
+                                <th class="p-3 border-b">ស្ថានភាព</th>
+                            </tr>
+                        </thead>
+                        <tbody id="host-guest-tbody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // --- Data Initialization (LocalStorage) ---
+        let weddings = JSON.parse(localStorage.getItem('weddings')) || [];
+        let guests = JSON.parse(localStorage.getItem('guests')) || [];
+        let currentWeddingId = null;
+
+        // --- Utility Functions ---
+        function generateId() {
+            return Math.random().toString(36).substr(2, 9);
+        }
+
+        function saveData() {
+            localStorage.setItem('weddings', JSON.stringify(weddings));
+            localStorage.setItem('guests', JSON.stringify(guests));
+        }
+
+        function formatCurrency(amount) {
+            return '$' + parseFloat(amount).toFixed(2);
+        }
+
+        // --- View Routing ---
+        function hideAllViews() {
+            document.getElementById('view-main').classList.add('hidden-view');
+            document.getElementById('view-admin').classList.add('hidden-view');
+            document.getElementById('view-guest').classList.add('hidden-view');
+            document.getElementById('view-host').classList.add('hidden-view');
+        }
+
+        function showView(viewId) {
+            hideAllViews();
+            document.getElementById(viewId).classList.remove('hidden-view');
+        }
+
+        function logout() {
+            currentWeddingId = null;
+            showView('view-main');
+            populateGuestWeddingSelect();
+        }
+
+        // --- Main Menu Logic ---
+        function populateGuestWeddingSelect() {
+            const select = document.getElementById('guest-wedding-select');
+            select.innerHTML = '<option value="">-- ជ្រើសរើសកម្មវិធី --</option>';
+            weddings.forEach(w => {
+                select.innerHTML += `<option value="${w.id}">${w.name} (${w.date})</option>`;
+            });
+        }
+
+        function showAdminLogin() {
+            const pass = prompt("សូមបញ្ចូលលេខសម្ងាត់ Admin (លេខសម្ងាត់គឺ: 1234):");
+            if (pass === "1234") {
+                showView('view-admin');
+                updateAdminWeddingFilter();
+            } else if (pass !== null) {
+                alert("លេខសម្ងាត់មិនត្រឹមត្រូវ!");
+            }
+        }
+
+        function showHostLogin() {
+            const username = prompt("បញ្ចូល Username ម្ចាស់ការ:");
+            if (!username) return;
+            const password = prompt("បញ្ចូល Password ម្ចាស់ការ:");
+            if (!password) return;
+
+            const wedding = weddings.find(w => w.hostUsername === username && w.hostPassword === password);
+            if (wedding) {
+                currentWeddingId = wedding.id;
+                showView('view-host');
+                renderHostDashboard();
+            } else {
+                alert("Username ឬ Password មិនត្រឹមត្រូវ!");
+            }
+        }
+
+        function goToGuestForm() {
+            const select = document.getElementById('guest-wedding-select');
+            if (!select.value) {
+                alert("សូមជ្រើសរើសកម្មវិធីជាមុនសិន!");
+                return;
+            }
+            currentWeddingId = select.value;
+            setupGuestForm();
+            showView('view-guest');
+        }
+
+        // --- Admin Logic ---
+        document.getElementById('form-create-wedding').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newWedding = {
+                id: generateId(),
+                name: document.getElementById('wed-name').value,
+                date: document.getElementById('wed-date').value,
+                khqrLink: document.getElementById('wed-qr').value,
+                hostUsername: document.getElementById('wed-host-user').value,
+                hostPassword: document.getElementById('wed-host-pass').value
+            };
+            weddings.push(newWedding);
+            saveData();
+            alert("បង្កើតកម្មវិធីបានជោគជ័យ!");
+            this.reset();
+            updateAdminWeddingFilter();
+        });
+
+        function updateAdminWeddingFilter() {
+            const select = document.getElementById('admin-wedding-filter');
+            select.innerHTML = '<option value="">-- ជ្រើសរើសកម្មវិធីដើម្បីមើលភ្ញៀវ --</option>';
+            weddings.forEach(w => {
+                select.innerHTML += `<option value="${w.id}">${w.name}</option>`;
+            });
+            document.getElementById('admin-add-guest-section').classList.add('hidden');
+            document.getElementById('admin-guest-tbody').innerHTML = '';
+        }
+
+        function renderAdminGuests() {
+            const weddingId = document.getElementById('admin-wedding-filter').value;
+            const tbody = document.getElementById('admin-guest-tbody');
+            const search = document.getElementById('admin-search-guest').value.toLowerCase();
+            
+            if (!weddingId) {
+                tbody.innerHTML = '';
+                document.getElementById('admin-add-guest-section').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('admin-add-guest-section').classList.remove('hidden');
+            
+            let filteredGuests = guests.filter(g => g.weddingId === weddingId);
+            if (search) {
+                filteredGuests = filteredGuests.filter(g => g.name.toLowerCase().includes(search));
+            }
+
+            // Sort: Pending first, then newest
+            filteredGuests.sort((a, b) => {
+                if (a.status === 'pending' && b.status !== 'pending') return -1;
+                if (a.status !== 'pending' && b.status === 'pending') return 1;
+                return b.timestamp - a.timestamp;
+            });
+
+            tbody.innerHTML = '';
+            if(filteredGuests.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center p-4 text-gray-500">មិនទាន់មានទិន្នន័យភ្ញៀវទេ</td></tr>`;
+                return;
+            }
+
+            filteredGuests.forEach(g => {
+                const statusBadge = g.status === 'pending' 
+                    ? `<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">រង់ចាំអនុម័ត</span>`
+                    : `<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">អនុម័តរួច</span>`;
+                
+                const actionBtns = g.status === 'pending'
+                    ? `<button onclick="approveGuest('${g.id}')" class="bg-green-500 text-white px-2 py-1 rounded text-sm hover:bg-green-600 mr-1"><i class="fa-solid fa-check"></i></button>
+                       <button onclick="deleteGuest('${g.id}')" class="bg-red-500 text-white px-2 py-1 rounded text-sm hover:bg-red-600"><i class="fa-solid fa-trash"></i></button>`
+                    : `<button onclick="deleteGuest('${g.id}')" class="bg-red-500 text-white px-2 py-1 rounded text-sm hover:bg-red-600"><i class="fa-solid fa-trash"></i></button>`;
+
+                tbody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-3">${g.name}</td>
+                        <td class="p-3">${g.pax}</td>
+                        <td class="p-3 font-bold text-green-600">${formatCurrency(g.amount)}</td>
+                        <td class="p-3">${g.relationship}</td>
+                        <td class="p-3">${statusBadge}</td>
+                        <td class="p-3 text-center">${actionBtns}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('form-admin-add-guest').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const weddingId = document.getElementById('admin-wedding-filter').value;
+            if(!weddingId) return;
+
+            const newGuest = {
+                id: generateId(),
+                weddingId: weddingId,
+                name: document.getElementById('ag-name').value,
+                phone: 'N/A',
+                pax: parseInt(document.getElementById('ag-pax').value),
+                amount: parseFloat(document.getElementById('ag-amount').value),
+                relationship: document.getElementById('ag-rel').value,
+                status: 'approved', // Admin adds directly as approved
+                timestamp: Date.now()
+            };
+            guests.push(newGuest);
+            saveData();
+            this.reset();
+            renderAdminGuests();
+        });
+
+        function approveGuest(guestId) {
+            const guest = guests.find(g => g.id === guestId);
+            if (guest) {
+                guest.status = 'approved';
+                saveData();
+                renderAdminGuests();
+            }
+        }
+
+        function deleteGuest(guestId) {
+            if(confirm("តើអ្នកពិតជាចង់លុបទិន្នន័យភ្ញៀវនេះមែនទេ?")) {
+                guests = guests.filter(g => g.id !== guestId);
+                saveData();
+                renderAdminGuests();
+            }
+        }
+
+        // --- Guest Logic ---
+        function setupGuestForm() {
+            const wedding = weddings.find(w => w.id === currentWeddingId);
+            if (!wedding) return;
+
+            document.getElementById('g-wedding-name').innerText = wedding.name;
+            document.getElementById('g-wedding-date').innerText = wedding.date;
+            
+            const qrContainer = document.getElementById('g-khqr-container');
+            const qrImg = document.getElementById('g-khqr-img');
+            if (wedding.khqrLink) {
+                qrImg.src = wedding.khqrLink;
+                qrContainer.classList.remove('hidden');
+            } else {
+                qrContainer.classList.add('hidden');
+            }
+
+            document.getElementById('guest-form-container').classList.remove('hidden');
+            document.getElementById('guest-success-container').classList.add('hidden');
+            document.getElementById('form-guest').reset();
+        }
+
+        document.getElementById('form-guest').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newGuest = {
+                id: generateId(),
+                weddingId: currentWeddingId,
+                name: document.getElementById('g-name').value,
+                phone: document.getElementById('g-phone').value,
+                pax: parseInt(document.getElementById('g-pax').value),
+                amount: parseFloat(document.getElementById('g-amount').value),
+                relationship: document.getElementById('g-rel').value,
+                status: 'pending', // Guest submission needs approval
+                timestamp: Date.now()
+            };
+            guests.push(newGuest);
+            saveData();
+            
+            document.getElementById('guest-form-container').classList.add('hidden');
+            document.getElementById('guest-success-container').classList.remove('hidden');
+        });
+
+        // --- Host Logic ---
+        function renderHostDashboard() {
+            const wedding = weddings.find(w => w.id === currentWeddingId);
+            if (!wedding) return;
+
+            document.getElementById('h-wedding-name').innerText = wedding.name;
+
+            const weddingGuests = guests.filter(g => g.weddingId === currentWeddingId);
+            const approvedGuests = weddingGuests.filter(g => g.status === 'approved');
+            const pendingGuests = weddingGuests.filter(g => g.status === 'pending');
+
+            const totalPax = approvedGuests.reduce((sum, g) => sum + g.pax, 0);
+            const totalAmount = approvedGuests.reduce((sum, g) => sum + g.amount, 0);
+
+            document.getElementById('h-stat-pax').innerText = totalPax;
+            document.getElementById('h-stat-amount').innerText = formatCurrency(totalAmount);
+            document.getElementById('h-stat-pending').innerText = pendingGuests.length;
+
+            const tbody = document.getElementById('host-guest-tbody');
+            tbody.innerHTML = '';
+            
+            // Sort approved first, then pending
+            weddingGuests.sort((a, b) => {
+                if (a.status === 'approved' && b.status !== 'approved') return -1;
+                if (a.status !== 'approved' && b.status === 'approved') return 1;
+                return b.timestamp - a.timestamp;
+            });
+
+            weddingGuests.forEach((g, index) => {
+                const statusText = g.status === 'pending' ? 'រង់ចាំ' : 'អនុម័ត';
+                const statusColor = g.status === 'pending' ? 'text-orange-500' : 'text-green-600';
+                
+                tbody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-3">${index + 1}</td>
+                        <td class="p-3">${g.name}</td>
+                        <td class="p-3">${g.phone || 'N/A'}</td>
+                        <td class="p-3">${g.pax}</td>
+                        <td class="p-3 font-bold ${statusColor}">${formatCurrency(g.amount)}</td>
+                        <td class="p-3">${g.relationship}</td>
+                        <td class="p-3 font-bold ${statusColor}">${statusText}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function exportToExcel() {
+            const wedding = weddings.find(w => w.id === currentWeddingId);
+            const weddingGuests = guests.filter(g => g.weddingId === currentWeddingId);
+            
+            if(weddingGuests.length === 0) {
+                alert("មិនមានទិន្នន័យសម្រាប់ទាញយកទេ!");
+                return;
+            }
+
+            // Prepare data for Excel
+            const excelData = weddingGuests.map((g, index) => ({
+                "ល.រ": index + 1,
+                "ឈ្មោះភ្ញៀវ": g.name,
+                "លេខទូរស័ព្ទ": g.phone || 'N/A',
+                "ចំនួនអ្នកចូលរួម": g.pax,
+                "ទឹកប្រាក់ ($)": g.amount,
+                "ទំនាក់ទំនង": g.relationship,
+                "ស្ថានភាព": g.status === 'approved' ? 'អនុម័តរួច' : 'រង់ចាំ'
+            }));
+
+            // Create Worksheet
+            const ws = XLSX.utils.json_to_sheet(excelData);
+            
+            // Create Workbook
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "បញ្ជីភ្ញៀវ");
+
+            // Generate File
+            const fileName = `បញ្ជីភ្ញៀវ_${wedding.name.replace(/\s+/g, '_')}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        // --- Initialization ---
+        window.onload = () => {
+            populateGuestWeddingSelect();
+        };
+
+    </script>
+</body>
+</html>
